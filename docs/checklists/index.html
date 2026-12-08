@@ -9,14 +9,16 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./checklists.css?v=5">
-  <script type="module" src="./checklists.js?v=5"></script>
+  <link rel="stylesheet" href="./checklists.css?v=6">
+  <script type="module" src="./checklists.js?v=6"></script>
 </head>
 <body>
   <header class="masthead">
     <a class="brand" href="/"><img src="./icon-192.png" width="35" height="35" alt=""> Mynah</a>
     <button type="button" id="exit-kiosk" hidden>Exit kiosk</button>
     <div class="media-controls" id="media-controls" hidden>
+      <button type="button" id="hands-free" aria-pressed="false">Enable hands-free</button>
+      <span id="listening-state" role="status"></span>
       <button type="button" id="microphone">Talk to Mynah</button>
       <button type="button" id="camera">Camera</button>
       <button type="button" id="play-reply" hidden>Play reply</button>

@@ -88,3 +88,7 @@ dialog::backdrop { background: #191a14b5; }
 .sign-in-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 #sign-in { color: var(--green); font-weight: 650; display: inline-flex; align-items: center; min-height: 44px; }
 #sign-in-code { display: block; width: min(320px, 100%); height: auto; margin: 0 0 .75rem; image-rendering: pixelated; }
+
+#hands-free[aria-pressed="true"] { background: var(--green); color: white; }
+#listening-state { color: var(--muted); align-self: center; font-size: .85rem; }
+#listening-state:empty { display: none; }

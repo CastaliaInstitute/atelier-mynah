@@ -1,5 +1,5 @@
 import { base, anon } from "./config.js";
-import { setupMedia } from "./media.js";
+import { setupMedia } from "./media.js?v=6";
 
 const select = (id) => document.getElementById(id);
 const names = { upstairs: "Upstairs", downstairs: "Downstairs" };
@@ -15,11 +15,11 @@ let refreshPromise;
 let session = storedSession();
 const media = setupMedia({
   status,
-  sendVoice: async (audioBase64) => {
+  sendVoice: async (audioBase64, source) => {
     const auth = await accessToken();
     return await request("/functions/v1/voice-pipeline", {
       auth,
-      body: { audioBase64, sampleRateHertz: 16000, interactionMode: "family-todo" },
+      body: { audioBase64, sampleRateHertz: 16000, interactionMode: "family-todo", wakeWord: source === "wake" },
     });
   },
   onChange: () => sync(),
