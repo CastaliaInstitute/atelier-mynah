@@ -117,35 +117,37 @@ async function applyKiosk(enabled) {
 function render(boards) {
   for (const [board, node] of Object.entries(boardNodes)) {
     if (JSON.stringify(data[board]) === JSON.stringify(boards[board])) continue;
-    const open = boards[board].filter((item) => !item.done);
-    const done = boards[board].filter((item) => item.done);
-    node.querySelector(".count").textContent = `${open.length} open`;
-    node.querySelector(".empty").hidden = open.length !== 0;
-    node.querySelector(".open").replaceChildren(...open.map(({ task }) => {
+    const items = boards[board];
+    const openCount = items.filter((item) => !item.done).length;
+    node.querySelector(".count").textContent = `${openCount} open`;
+    node.querySelector(".empty").hidden = items.length > 0;
+    node.querySelector(".tasks").replaceChildren(...items.map(({ task, done }) => {
       const li = document.createElement("li");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "item";
-      button.setAttribute("aria-label", `Check off ${task}`);
+      const row = document.createElement(done ? "div" : "button");
+      row.className = done ? "item item-done" : "item";
       const box = document.createElement("span");
       box.className = "box";
       box.setAttribute("aria-hidden", "true");
-      button.append(box, document.createTextNode(task));
-      button.onclick = async () => {
-        button.disabled = true;
-        await sync({ action: "complete", board, task });
-        button.disabled = false;
-      };
-      li.append(button);
+      const label = document.createElement(done ? "s" : "span");
+      label.textContent = task;
+      if (done) {
+        box.textContent = "✓";
+        const completed = document.createElement("span");
+        completed.className = "sr-only";
+        completed.textContent = "Completed: ";
+        row.append(completed);
+      } else {
+        row.type = "button";
+        row.setAttribute("aria-label", `Check off ${task}`);
+        row.onclick = async () => {
+          row.disabled = true;
+          await sync({ action: "complete", board, task });
+          row.disabled = false;
+        };
+      }
+      row.append(box, label);
+      li.append(row);
       return li;
-    }));
-    const completed = node.querySelector(".completed");
-    completed.hidden = done.length === 0;
-    completed.querySelector("summary").textContent = `Completed (${done.length})`;
-    completed.querySelector("ul").replaceChildren(...done.map(({ task }) => {
-      const item = document.createElement("li");
-      item.textContent = task;
-      return item;
     }));
   }
   data = boards;

@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./checklists.css">
-  <script type="module" src="./checklists.js?v=4"></script>
+  <link rel="stylesheet" href="./checklists.css?v=5">
+  <script type="module" src="./checklists.js?v=5"></script>
 </head>
 <body>
   <header class="masthead">
@@ -53,16 +53,12 @@
             <h2></h2>
             <span class="count"></span>
           </div>
-          <ul class="open"></ul>
+          <ul class="tasks"></ul>
           <p class="empty" hidden>Nothing on this board yet.</p>
           <form class="add">
             <input type="text" maxlength="240" placeholder="Add a chore…" autocomplete="off" required>
             <button type="submit" class="primary">Add</button>
           </form>
-          <details class="completed" hidden>
-            <summary></summary>
-            <ul></ul>
-          </details>
         </section>
       </template>
     </div>
