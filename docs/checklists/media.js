@@ -1,4 +1,4 @@
-import { startHandsFree } from "./hands-free.js?v=8";
+import { startHandsFree } from "./hands-free.js?v=10";
 
 const sampleRate = 16000;
 const maxRecordingMs = 20000;

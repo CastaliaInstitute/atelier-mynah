@@ -2,10 +2,29 @@
 const simdProbe = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123,
   3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11);
 
-export async function startHandsFree({ onWake, onIdle, onCommand, onError, isBusy, signal }) {
+async function loadWakeDetector(signal) {
   if (!globalThis.WebAssembly?.validate(simdProbe)) {
-    throw new Error("This browser can’t run the Mynah wake word. Use Talk to Mynah.");
+    const { createLegacyDetector } = await import("./wake-legacy/detector.js");
+    if (signal.aborted) throw signal.reason;
+    return await createLegacyDetector(signal);
   }
+  const [module, metadata, model] = await Promise.all([
+    import("./wake-model/detector.js"),
+    fetch("./wake-model/model.json", { signal }),
+    fetch("./wake-model/model.data", { signal }),
+  ]);
+  if (!metadata.ok || !model.ok) throw new Error("Couldn’t load the Mynah wake-word model.");
+  return await module.createKeywordSpotter({
+    signal,
+    model: { metadata: await metadata.json(), data: await model.arrayBuffer() },
+    keywords: [{
+      label: "Mynah",
+      matches: [{ tokens: ["M", "AY1", "N", "AH0"] }, { tokens: ["M", "AY1", "N", "AH1"] }],
+    }],
+  });
+}
+
+export async function startHandsFree({ onWake, onIdle, onCommand, onError, isBusy, signal }) {
   const context = new AudioContext({ sampleRate: 16000 });
   let stream;
   let source;
@@ -27,21 +46,11 @@ export async function startHandsFree({ onWake, onIdle, onCommand, onError, isBus
   try {
     await context.resume();
     if (closed) return close;
-    const [module, metadata, model] = await Promise.all([
-      import("./wake-model/detector.js"),
-      fetch("./wake-model/model.json", { signal }),
-      fetch("./wake-model/model.data", { signal }),
+    const [loadedDetector] = await Promise.all([
+      loadWakeDetector(signal),
       context.audioWorklet.addModule("./wake-audio.js"),
     ]);
-    if (!metadata.ok || !model.ok) throw new Error("Couldn’t load the Mynah wake-word model.");
-    detector = await module.createKeywordSpotter({
-      signal,
-      model: { metadata: await metadata.json(), data: await model.arrayBuffer() },
-      keywords: [{
-        label: "Mynah",
-        matches: [{ tokens: ["M", "AY1", "N", "AH0"] }, { tokens: ["M", "AY1", "N", "AH1"] }],
-      }],
-    });
+    detector = loadedDetector;
     if (closed) {
       detector.dispose();
       return close;

@@ -1,5 +1,5 @@
 import { base, anon } from "./config.js";
-import { setupMedia } from "./media.js?v=8";
+import { setupMedia } from "./media.js?v=10";
 
 const select = (id) => document.getElementById(id);
 const names = { upstairs: "Upstairs", downstairs: "Downstairs" };
