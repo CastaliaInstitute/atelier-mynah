@@ -85,3 +85,6 @@ dialog::backdrop { background: #191a14b5; }
   .masthead { flex-wrap: wrap; }
   .media-controls { order: 3; width: 100%; padding-bottom: .25rem; }
 }
+.sign-in-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+#sign-in-qr { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+#sign-in-code { display: block; width: min(320px, 100%); height: auto; margin: 0 0 .75rem; image-rendering: pixelated; }

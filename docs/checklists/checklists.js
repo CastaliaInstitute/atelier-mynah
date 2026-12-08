@@ -215,42 +215,78 @@ for (const [board, name] of Object.entries(names)) {
   select("boards").append(node);
 }
 
-select("sign-in").onclick = async () => {
-  const popup = window.open("about:blank", "_blank");
-  if (!popup) {
-    status("Allow the Castalia sign-in window and try again.", true);
-    return;
-  }
-  popup.opener = null;
-  select("sign-in").disabled = true;
-  status("Finish signing in in the Castalia window, then return here.");
+let pairing;
+
+async function signIn(popup) {
+  const attempt = new AbortController();
+  pairing = attempt;
+  const { signal } = attempt;
+  select("sign-in").disabled = select("sign-in-phone").disabled = true;
+  if (popup) status("Finish signing in in the Castalia window, then return here.");
+  else status("Getting a sign-in code…");
+
   try {
-    const pair = await request("/functions/v1/mynah-castalia-link/start");
-    const query = new URLSearchParams(pair);
+    const pair = await request("/functions/v1/mynah-castalia-link/start", { signal });
+    const query = new URLSearchParams({ pair_id: pair.pair_id, pair_secret: pair.pair_secret });
     const login = new URLSearchParams({ pair: pair.pair_id, key: pair.pair_secret });
-    popup.location.replace(`${base}/functions/v1/mynah-castalia-link?${login}`);
-    for (let attempt = 0; attempt < 200; attempt++) {
+    const url = `${base}/functions/v1/mynah-castalia-link?${login}`;
+    if (popup) {
+      popup.location.replace(url);
+    } else {
+      const { default: makeQR } = await import("./vendor/qrcode.mjs");
+      if (signal.aborted) return;
+      const code = makeQR(0, "M");
+      code.addData(url);
+      code.make();
+      select("sign-in-code").src = code.createDataURL(5);
+      select("sign-in-qr").hidden = false;
+      status();
+    }
+
+    const expiresAt = Date.now() + 10 * 60_000;
+    while (Date.now() < expiresAt) {
       await new Promise((resolve) => setTimeout(resolve, 3000));
+      if (signal.aborted || session) return;
       const result = await request(`/functions/v1/mynah-castalia-link/poll?${query}`, {
-        method: "GET",
+        method: "GET", signal,
       });
       if (result.status === "ready") {
         saveTokens(result);
         showSession();
         status();
-        if (!popup.closed) popup.close();
         await sync();
         return;
       }
-      if (popup.closed) throw new Error("Sign-in window closed. Try again to sign in.");
+      if (result.status === "consumed") break;
+      if (popup?.closed) throw new Error("Sign-in window closed. Try again to sign in.");
     }
     throw new Error("Sign-in timed out. Try again.");
   } catch (error) {
-    if (!popup.closed) popup.close();
-    status(error.message, true);
+    if (!signal.aborted) status(error.message, true);
   } finally {
-    select("sign-in").disabled = false;
+    popup?.close();
+    pairing = undefined;
+    select("sign-in-qr").hidden = true;
+    select("sign-in-code").removeAttribute("src");
+    select("sign-in").disabled = select("sign-in-phone").disabled = false;
   }
+}
+
+select("sign-in").onclick = () => {
+  const popup = window.open("about:blank", "_blank");
+  if (!popup) {
+    status("Allow the Castalia sign-in window or sign in with your phone.", true);
+    return;
+  }
+  popup.opener = null;
+  void signIn(popup);
+};
+select("sign-in-phone").onclick = () => void signIn();
+select("cancel-sign-in-code").onclick = () => {
+  pairing?.abort();
+  select("sign-in-qr").hidden = true;
+  select("sign-in-code").removeAttribute("src");
+  status();
 };
 
 select("sign-out").onclick = () => {
