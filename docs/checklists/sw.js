@@ -1,5 +1,5 @@
-const cacheName = "mynah-checklists-shell-v7";
-const shell = ["./", "./checklists.css?v=7", "./checklists.js?v=7", "./config.js", "./media.js?v=7", "./hands-free.js", "./wake-audio.js", "./vendor/qrcode.mjs", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"]
+const cacheName = "mynah-checklists-shell-v8";
+const shell = ["./", "./checklists.css?v=8", "./checklists.js?v=8", "./config.js", "./media.js?v=8", "./hands-free.js?v=8", "./wake-audio.js", "./vendor/qrcode.mjs", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"]
   .map((path) => new URL(path, self.registration.scope).href);
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(shell)));

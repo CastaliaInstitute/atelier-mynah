@@ -1,4 +1,11 @@
+// Test a tiny WebAssembly module containing SIMD instructions before loading the model.
+const simdProbe = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123,
+  3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11);
+
 export async function startHandsFree({ onWake, onIdle, onCommand, onError, isBusy, signal }) {
+  if (!globalThis.WebAssembly?.validate(simdProbe)) {
+    throw new Error("This browser can’t run the Mynah wake word. Use Talk to Mynah.");
+  }
   const context = new AudioContext({ sampleRate: 16000 });
   let stream;
   let source;
