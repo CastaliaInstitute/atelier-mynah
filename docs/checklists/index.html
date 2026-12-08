@@ -16,6 +16,11 @@
   <header class="masthead">
     <a class="brand" href="/"><img src="./icon-192.png" width="35" height="35" alt=""> Mynah</a>
     <button type="button" id="exit-kiosk" hidden>Exit kiosk</button>
+    <div class="media-controls" id="media-controls" hidden>
+      <button type="button" id="microphone">Talk to Mynah</button>
+      <button type="button" id="camera">Camera</button>
+      <button type="button" id="play-reply" hidden>Play reply</button>
+    </div>
     <div class="toolbar" id="toolbar" hidden>
       <label for="display">Show</label>
       <select id="display">
@@ -58,5 +63,21 @@
       </template>
     </div>
   </main>
+  <dialog id="camera-dialog" aria-labelledby="camera-heading">
+    <div class="dialog-header">
+      <h2 id="camera-heading">Camera</h2>
+      <form method="dialog"><button>Close</button></form>
+    </div>
+    <p id="camera-status" role="status" hidden></p>
+    <video id="camera-preview" autoplay muted playsinline></video>
+    <canvas id="camera-photo" hidden aria-label="Captured photo"></canvas>
+    <div class="camera-actions">
+      <button type="button" id="switch-camera">Switch camera</button>
+      <button type="button" id="take-photo" class="primary" disabled>Take photo</button>
+      <button type="button" id="retake-photo" hidden>Retake</button>
+      <a id="save-photo" download="mynah-photo.jpg" hidden>Save photo</a>
+    </div>
+  </dialog>
+  <audio id="voice-reply" preload="none"></audio>
 </body>
 </html>

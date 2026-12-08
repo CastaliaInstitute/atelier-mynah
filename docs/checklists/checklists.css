@@ -58,3 +58,30 @@ ul { margin: 0; padding: 0; list-style: none; }
   .toolbar label { display: none; }
   .boards { grid-template-columns: 1fr; }
 }
+.media-controls { display: flex; gap: .4rem; flex-wrap: wrap; }
+#microphone[aria-pressed="true"] { background: #862e23; color: white; border-color: #862e23; }
+dialog {
+  width: min(620px, calc(100% - 2rem));
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--card);
+  padding: 1rem;
+}
+dialog::backdrop { background: #191a14b5; }
+.dialog-header, .camera-actions { display: flex; align-items: center; justify-content: space-between; gap: .55rem; flex-wrap: wrap; }
+.camera-actions { margin-top: .65rem; }
+#camera-preview, #camera-photo {
+  display: block;
+  width: 100%;
+  max-height: 58vh;
+  margin-top: .65rem;
+  background: #24251f;
+  border-radius: 8px;
+  object-fit: contain;
+}
+#save-photo { color: var(--green); padding: .45rem .65rem; }
+@media (max-width: 700px) {
+  .masthead { flex-wrap: wrap; }
+  .media-controls { order: 3; width: 100%; padding-bottom: .25rem; }
+}

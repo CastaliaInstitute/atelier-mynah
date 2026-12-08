@@ -1,4 +1,5 @@
 import { base, anon } from "./config.js";
+import { setupMedia } from "./media.js";
 
 const select = (id) => document.getElementById(id);
 const names = { upstairs: "Upstairs", downstairs: "Downstairs" };
@@ -12,7 +13,17 @@ let wakeLock;
 let installPrompt;
 let refreshPromise;
 let session = storedSession();
-let controller;
+const media = setupMedia({
+  status,
+  sendVoice: async (audioBase64) => {
+    const auth = await accessToken();
+    return await request("/functions/v1/voice-pipeline", {
+      auth,
+      body: { audioBase64, sampleRateHertz: 16000, interactionMode: "family-todo" },
+    });
+  },
+  onChange: () => sync(),
+});
 
 function storedSession() {
   try {
@@ -162,7 +173,9 @@ async function syncBoards(body) {
       showSession();
     }
     if (error.status === 403) select("boards").hidden = true;
-    status(error.message, true);
+    status(error.status === 403
+      ? "This Castalia account isn’t linked to the family boards. Sign out to use a different account."
+      : error.message, true);
     return false;
   }
 }
@@ -170,7 +183,9 @@ async function syncBoards(body) {
 function showSession() {
   select("sign-in-panel").hidden = Boolean(session);
   select("toolbar").hidden = !session;
+  select("media-controls").hidden = !session;
   if (!session) {
+    media.close();
     select("boards").hidden = true;
     data = {};
     for (const node of Object.values(boardNodes)) {
@@ -209,16 +224,15 @@ select("sign-in").onclick = async () => {
   popup.opener = null;
   select("sign-in").disabled = true;
   status("Finish signing in in the Castalia window, then return here.");
-  controller = new AbortController();
   try {
-    const pair = await request("/functions/v1/mynah-castalia-link/start", { signal: controller.signal });
+    const pair = await request("/functions/v1/mynah-castalia-link/start");
     const query = new URLSearchParams(pair);
     const login = new URLSearchParams({ pair: pair.pair_id, key: pair.pair_secret });
     popup.location.replace(`${base}/functions/v1/mynah-castalia-link?${login}`);
     for (let attempt = 0; attempt < 200; attempt++) {
       await new Promise((resolve) => setTimeout(resolve, 3000));
       const result = await request(`/functions/v1/mynah-castalia-link/poll?${query}`, {
-        method: "GET", signal: controller.signal,
+        method: "GET",
       });
       if (result.status === "ready") {
         saveTokens(result);

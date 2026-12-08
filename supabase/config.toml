@@ -29,3 +29,7 @@ verify_jwt = false
 
 [functions.calcifer-status]
 verify_jwt = true
+
+[functions.mynah-checklists]
+# The handler verifies Castalia identity and access to the private family repo.
+verify_jwt = false
