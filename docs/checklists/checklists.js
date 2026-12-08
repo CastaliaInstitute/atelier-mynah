@@ -217,30 +217,41 @@ for (const [board, name] of Object.entries(names)) {
 
 let pairing;
 
-async function signIn(popup) {
+function clearSignInCode() {
+  select("sign-in-code").hidden = true;
+  select("sign-in-code").removeAttribute("src");
+  select("sign-in").hidden = true;
+  select("sign-in").removeAttribute("href");
+}
+
+async function startSignIn() {
+  if (session || pairing) return;
   const attempt = new AbortController();
   pairing = attempt;
   const { signal } = attempt;
-  select("sign-in").disabled = select("sign-in-phone").disabled = true;
-  if (popup) status("Finish signing in in the Castalia window, then return here.");
-  else status("Getting a sign-in code…");
+  select("new-sign-in-code").hidden = true;
+  status("Getting a sign-in code…");
 
   try {
     const pair = await request("/functions/v1/mynah-castalia-link/start", { signal });
     const query = new URLSearchParams({ pair_id: pair.pair_id, pair_secret: pair.pair_secret });
     const login = new URLSearchParams({ pair: pair.pair_id, key: pair.pair_secret });
     const url = `${base}/functions/v1/mynah-castalia-link?${login}`;
-    if (popup) {
-      popup.location.replace(url);
-    } else {
+    if (signal.aborted || session) return;
+    select("sign-in").href = url;
+    select("sign-in").hidden = false;
+
+    try {
       const { default: makeQR } = await import("./vendor/qrcode.mjs");
-      if (signal.aborted) return;
+      if (signal.aborted || session) return;
       const code = makeQR(0, "M");
       code.addData(url);
       code.make();
       select("sign-in-code").src = code.createDataURL(5);
-      select("sign-in-qr").hidden = false;
+      select("sign-in-code").hidden = false;
       status();
+    } catch {
+      status("The QR code couldn’t load. You can still sign in on this device.", true);
     }
 
     const expiresAt = Date.now() + 10 * 60_000;
@@ -250,6 +261,7 @@ async function signIn(popup) {
       const result = await request(`/functions/v1/mynah-castalia-link/poll?${query}`, {
         method: "GET", signal,
       });
+      if (signal.aborted || session) return;
       if (result.status === "ready") {
         saveTokens(result);
         showSession();
@@ -258,36 +270,18 @@ async function signIn(popup) {
         return;
       }
       if (result.status === "consumed") break;
-      if (popup?.closed) throw new Error("Sign-in window closed. Try again to sign in.");
     }
-    throw new Error("Sign-in timed out. Try again.");
+    throw new Error("This sign-in code has expired. Get a new code to try again.");
   } catch (error) {
-    if (!signal.aborted) status(error.message, true);
+    if (!signal.aborted && !session) status(error.message, true);
   } finally {
-    popup?.close();
     pairing = undefined;
-    select("sign-in-qr").hidden = true;
-    select("sign-in-code").removeAttribute("src");
-    select("sign-in").disabled = select("sign-in-phone").disabled = false;
+    clearSignInCode();
+    select("new-sign-in-code").hidden = Boolean(session);
   }
 }
 
-select("sign-in").onclick = () => {
-  const popup = window.open("about:blank", "_blank");
-  if (!popup) {
-    status("Allow the Castalia sign-in window or sign in with your phone.", true);
-    return;
-  }
-  popup.opener = null;
-  void signIn(popup);
-};
-select("sign-in-phone").onclick = () => void signIn();
-select("cancel-sign-in-code").onclick = () => {
-  pairing?.abort();
-  select("sign-in-qr").hidden = true;
-  select("sign-in-code").removeAttribute("src");
-  status();
-};
+select("new-sign-in-code").onclick = () => void startSignIn();
 
 select("sign-out").onclick = () => {
   const access = session?.access;
@@ -295,6 +289,7 @@ select("sign-out").onclick = () => {
   showSession();
   status();
   if (access) void request("/auth/v1/logout?scope=local", { auth: access }).catch(() => {});
+  void startSignIn();
 };
 
 const preferred = localStorage.getItem(preferencesKey);
@@ -319,7 +314,12 @@ window.addEventListener("storage", (event) => {
   if (event.key === sessionKey) {
     session = storedSession();
     showSession();
-    void sync();
+    if (session) {
+      pairing?.abort();
+      void sync();
+    } else {
+      void startSignIn();
+    }
   }
 });
 window.addEventListener("beforeinstallprompt", (event) => {
@@ -335,4 +335,5 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").ca
 setInterval(() => { if (!document.hidden) void sync(); }, 30_000);
 applyDisplay();
 showSession();
-void sync();
+if (session) void sync();
+else void startSignIn();

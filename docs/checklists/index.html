@@ -10,7 +10,7 @@
   <link rel="icon" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="stylesheet" href="./checklists.css">
-  <script type="module" src="./checklists.js"></script>
+  <script type="module" src="./checklists.js?v=4"></script>
 </head>
 <body>
   <header class="masthead">
@@ -39,15 +39,11 @@
     </div>
     <p id="status" role="status" aria-live="polite"></p>
     <section id="sign-in-panel" class="sign-in">
-      <p>Sign in with your linked Castalia account to open your family’s boards.</p>
+      <p>Scan this QR code with your phone’s camera to sign in to Castalia and open your family’s boards.</p>
+      <img id="sign-in-code" alt="QR code for Castalia sign-in" hidden>
       <div class="sign-in-actions">
-        <button id="sign-in" type="button" class="primary">Sign in with Castalia</button>
-        <button id="sign-in-phone" type="button">Sign in with your phone</button>
-      </div>
-      <div id="sign-in-qr" hidden>
-        <p>Scan this QR code with your phone’s camera, then finish Castalia sign-in on your phone.</p>
-        <img id="sign-in-code" alt="QR code for Castalia sign-in">
-        <button id="cancel-sign-in-code" type="button">Cancel</button>
+        <a id="sign-in" target="_blank" rel="noopener noreferrer" hidden>Sign in on this device</a>
+        <button id="new-sign-in-code" type="button" hidden>Get a new code</button>
       </div>
     </section>
     <div id="boards" class="boards" hidden>
