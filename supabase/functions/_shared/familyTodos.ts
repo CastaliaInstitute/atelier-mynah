@@ -130,7 +130,7 @@ export function updateFamilyBoard(content: string, command: Command) {
   };
 }
 
-async function familyRepo(auth: string): Promise<string | null> {
+export async function familyRepo(auth: string): Promise<string | null> {
   if (!/^Bearer \S+$/i.test(auth)) return null;
   const url = Deno.env.get("SUPABASE_URL");
   const apikey = Deno.env.get("SUPABASE_ANON_KEY");

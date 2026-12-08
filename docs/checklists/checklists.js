@@ -1,5 +1,5 @@
 import { base, anon } from "./config.js";
-import { setupMedia } from "./media.js?v=6";
+import { setupMedia } from "./media.js?v=7";
 
 const select = (id) => document.getElementById(id);
 const names = { upstairs: "Upstairs", downstairs: "Downstairs" };
@@ -17,10 +17,17 @@ const media = setupMedia({
   status,
   sendVoice: async (audioBase64, source) => {
     const auth = await accessToken();
-    return await request("/functions/v1/voice-pipeline", {
-      auth,
-      body: { audioBase64, sampleRateHertz: 16000, interactionMode: "family-todo", wakeWord: source === "wake" },
-    });
+    try {
+      return await request("/functions/v1/mynah-checklists", {
+        auth,
+        body: { action: "voice", audioBase64, wakeWord: source === "wake" },
+      });
+    } catch (error) {
+      if (error instanceof TypeError) {
+        throw new Error("The tablet couldn’t reach Mynah. Check Wi-Fi and try again.");
+      }
+      throw error;
+    }
   },
   onChange: () => sync(),
 });
