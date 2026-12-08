@@ -3,7 +3,7 @@ import { decodeBase64, encodeBase64 } from "jsr:@std/encoding/base64";
 type Board = "upstairs" | "downstairs";
 type Command =
   | { action: "list"; board: Board }
-  | { action: "add" | "complete"; board: Board; task: string };
+  | { action: "add" | "complete" | "reopen"; board: Board; task: string };
 type TodoIntent = Command | { action: "add"; board: null; task: string };
 
 const laundryCue =
@@ -89,7 +89,8 @@ function boardItems(content: string) {
 
 export function updateFamilyBoard(content: string, command: Command) {
   const lines = content.split("\n");
-  const open = boardItems(content).filter((item) => !item.done);
+  const items = boardItems(content);
+  const open = items.filter((item) => !item.done);
   const name = command.board === "upstairs" ? "Upstairs" : "Downstairs";
   if (command.action === "list") {
     const items = open.slice(0, 10).map(({ task }) => task).join("; ");
@@ -102,7 +103,9 @@ export function updateFamilyBoard(content: string, command: Command) {
     };
   }
 
-  const matches = open.filter(({ task }) =>
+  const reopening = command.action === "reopen";
+  const candidates = reopening ? items.filter((item) => item.done) : open;
+  const matches = candidates.filter(({ task }) =>
     taskKey(task) === taskKey(command.task)
   );
   if (command.action === "add") {
@@ -118,15 +121,22 @@ export function updateFamilyBoard(content: string, command: Command) {
   if (matches.length !== 1) {
     return {
       reply: matches.length
-        ? `I found multiple copies on the ${name} board. Check off the right one in GitHub.`
-        : `I couldn't find that open item on the ${name} board. Ask me to read the board for the exact wording.`,
+        ? `I found multiple copies on the ${name} board. Update the right one in GitHub.`
+        : `I couldn't find that ${
+          reopening ? "completed" : "open"
+        } item on the ${name} board. Ask me to read the board for the exact wording.`,
     };
   }
   const { index, task } = matches[0];
-  lines[index] = lines[index].replace("- [ ] ", "- [x] ");
+  lines[index] = lines[index].replace(
+    /^- \[.\]/,
+    reopening ? "- [ ]" : "- [x]",
+  );
   return {
     content: lines.join("\n"),
-    reply: `Checked off ${task} on the ${name} board.`,
+    reply: `${
+      reopening ? "Reopened" : "Checked off"
+    } ${task} on the ${name} board.`,
   };
 }
 

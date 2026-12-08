@@ -130,28 +130,21 @@ function render(boards) {
     node.querySelector(".empty").hidden = items.length > 0;
     node.querySelector(".tasks").replaceChildren(...items.map(({ task, done }) => {
       const li = document.createElement("li");
-      const row = document.createElement(done ? "div" : "button");
+      const row = document.createElement("button");
       row.className = done ? "item item-done" : "item";
       const box = document.createElement("span");
       box.className = "box";
       box.setAttribute("aria-hidden", "true");
       const label = document.createElement(done ? "s" : "span");
       label.textContent = task;
-      if (done) {
-        box.textContent = "✓";
-        const completed = document.createElement("span");
-        completed.className = "sr-only";
-        completed.textContent = "Completed: ";
-        row.append(completed);
-      } else {
-        row.type = "button";
-        row.setAttribute("aria-label", `Check off ${task}`);
-        row.onclick = async () => {
-          row.disabled = true;
-          await sync({ action: "complete", board, task });
-          row.disabled = false;
-        };
-      }
+      if (done) box.textContent = "✓";
+      row.type = "button";
+      row.setAttribute("aria-label", `${done ? "Reopen" : "Check off"} ${task}`);
+      row.onclick = async () => {
+        row.disabled = true;
+        await sync({ action: done ? "reopen" : "complete", board, task });
+        row.disabled = false;
+      };
       row.append(box, label);
       li.append(row);
       return li;

@@ -84,7 +84,10 @@ Deno.serve(async (req) => {
     if (body.action === "list") {
       return json({ boards: await listFamilyBoards(auth) });
     }
-    if (body.action !== "add" && body.action !== "complete") {
+    if (
+      body.action !== "add" && body.action !== "complete" &&
+      body.action !== "reopen"
+    ) {
       return json({ error: "Choose an available checklist action." }, 400);
     }
     if (body.board !== "upstairs" && body.board !== "downstairs") {
